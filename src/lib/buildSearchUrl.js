@@ -43,6 +43,13 @@ export function buildSearchUrl(form, config) {
 
   const rhParts = [];
 
+  // セール・特集: Amazonの「全ての結果を見る」ページと同じく、srs(検索対象をセールの商品群に限定)と
+  // rhの先頭のn:<セールのnode id>の両方を付け、その後ろに他の絞り込み条件を足していく。
+  if (form.saleNodeId) {
+    params.set('srs', form.saleNodeId);
+    rhParts.push(`${config.rhKeys.category}:${form.saleNodeId}`);
+  }
+
   // カテゴリー: rootNodeIdがある(Kindle本)場合は、ルートを先頭に選択ノードまでの祖先パス(nodePath)を
   // 個別のn:エントリで並べる(参考ツールkinsakuと同じ方式)。rootNodeIdが無い(紙の本)場合は最も深いnodeIdのみ。
   const leafIds = form.nodeId ? [form.nodeId] : [];
@@ -82,8 +89,6 @@ export function buildSearchUrl(form, config) {
   }
 
   if (rhParts.length) params.set('rh', rhParts.join(','));
-
-  if (form.bbnId) params.set('bbn', form.bbnId);
 
   if (form.sort) params.set('s', form.sort);
 

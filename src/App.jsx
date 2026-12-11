@@ -21,6 +21,7 @@ import readingProgramsData from '../data/readingPrograms.json';
 
 import { buildSearchUrl } from './lib/buildSearchUrl.js';
 import { findPathToId } from './lib/nodeTree.js';
+import { extractSaleNodeId } from './lib/extractSaleNodeId.js';
 import Icon from './components/Icon.jsx';
 import AccordionSection from './components/AccordionSection.jsx';
 import FormatField from './components/FormatField.jsx';
@@ -56,6 +57,11 @@ function bbnMapFor(bbnItems) {
   return Object.fromEntries(bbnItems.map((i) => [i.label, i.nodeId]));
 }
 
+// セールのURL欄の入力値をnode idにする。候補一覧のラベルならそのnode id、それ以外はURL(またはnode id)として解析する。
+function resolveSaleNodeId(input, bbnMap) {
+  return bbnMap[input] || extractSaleNodeId(input);
+}
+
 const ACCORDION_TITLES = ['検索・絞り込み', '価格・ポイント・セール', '発売日', '並び順', 'アソシエイトID'];
 
 const DEFAULT_OPEN_TITLES = ['検索・絞り込み', '価格・ポイント・セール', '発売日'];
@@ -82,7 +88,7 @@ const initialForm = {
   checkedPointsEligibleIds: [],
   checkedDealTypeIds: [],
   checkedReadingProgramIds: [],
-  bbnLabel: '',
+  saleInput: '',
   sort: '',
   aid: 'hito-horobe-22',
 };
@@ -114,11 +120,12 @@ export default function App() {
       checkedPointsEligibleIds: [],
       checkedDealTypeIds: [],
       checkedReadingProgramIds: [],
-      bbnLabel: '',
+      saleInput: '',
     }));
   };
 
   const bbnMap = useMemo(() => bbnMapFor(active.bbn.items), [active.bbn]);
+  const saleNodeId = resolveSaleNodeId(form.saleInput, bbnMap);
 
   const url = useMemo(
     () =>
@@ -126,11 +133,11 @@ export default function App() {
         {
           ...form,
           nodePath: findPathToId(active.nodes.tree, form.nodeId),
-          bbnId: bbnMap[form.bbnLabel] || null,
+          saleNodeId,
         },
         active.config
       ),
-    [form, active.config, active.nodes, bbnMap]
+    [form, active.config, active.nodes, saleNodeId]
   );
 
 
@@ -261,11 +268,19 @@ export default function App() {
             )}
 
             <DatalistField
-              legend="セール・特集 (bbn)"
-              id="input-bbn"
+              legend="セールのURL"
+              id="input-sale_url"
               options={active.bbn.items.map((i) => i.label)}
-              value={form.bbnLabel}
-              onChange={(bbnLabel) => patch({ bbnLabel })}
+              value={form.saleInput}
+              onChange={(saleInput) => patch({ saleInput })}
+              placeholder="セールページのURLを貼り付け(候補から選ぶことも可)"
+              hint={
+                form.saleInput
+                  ? saleNodeId
+                    ? `セールのnode id: ${saleNodeId}`
+                    : 'URLからセールのnode idを読み取れませんでした'
+                  : null
+              }
             />
           </AccordionSection>
 
