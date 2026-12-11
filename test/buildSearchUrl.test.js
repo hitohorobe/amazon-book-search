@@ -79,11 +79,12 @@ test('発売日プリセットと詳細指定は両方とも同じrhキーで別
   assert.equal(rh, 'p_n_publication_date:2285987011,p_n_publication_date:20260101-20260131');
 });
 
-test('bbnはrhとは独立したトップレベルパラメータになる', () => {
-  const url = buildSearchUrl({ bbnId: '221656495051' }, config);
+test('セールのnode idはsrsとrh先頭のn:の両方になり、他の絞り込み条件はその後ろに続く', () => {
+  const url = buildSearchUrl({ saleNodeId: '224780732051', priceLow: '0', priceHigh: '500' }, config);
   const params = new URL(url).searchParams;
-  assert.equal(params.get('bbn'), '221656495051');
-  assert.equal(params.has('rh'), false);
+  assert.equal(params.get('srs'), '224780732051');
+  assert.equal(params.get('rh'), 'n:224780732051,p_36:0-50000');
+  assert.equal(params.has('bbn'), false);
 });
 
 test('出版社・アソシエイトIDも含めた総合ケース', () => {

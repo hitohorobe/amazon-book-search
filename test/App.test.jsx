@@ -1,5 +1,5 @@
 // App全体をjsdom上に実際にマウントし、カスケード選択・価格スライダー・
-// チェックボックス・出版社・bbnなどの実際のユーザー操作をシミュレートして
+// チェックボックス・出版社・セールのURLなどの実際のユーザー操作をシミュレートして
 // 出力URLが期待通りになるかを検証する。ブラウザを起動できない実行環境でも
 // 実際のReactレンダリング・イベント処理を通して検証できる。
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -241,14 +241,39 @@ test('価格帯プリセットは複数選択で|区切りになる', () => {
   expect(rh).toMatch(/p_n_price_fma:\S+\|\S+/);
 });
 
-test('セール・特集(bbn)はrhと独立したトップレベルパラメータになる', () => {
-  const bbnInput = container.querySelector('#input-bbn');
-  const firstOptionLabel = container.querySelector('#input-bbn-list option').value;
-  act(() => fireInput(bbnInput, firstOptionLabel));
+test('セールのURL欄で候補を選ぶとsrsとrh先頭のn:にnode idが入る', () => {
+  const saleInput = container.querySelector('#input-sale_url');
+  const firstOptionLabel = container.querySelector('#input-sale_url-list option').value;
+  act(() => fireInput(saleInput, firstOptionLabel));
 
   const parsed = new URL(outputUrl());
-  expect(parsed.searchParams.get('bbn')).toBeTruthy();
-  expect(parsed.searchParams.has('rh')).toBe(false);
+  const srs = parsed.searchParams.get('srs');
+  expect(srs).toBeTruthy();
+  expect(parsed.searchParams.get('rh')).toBe(`n:${srs}`);
+});
+
+test.each([
+  'https://www.amazon.co.jp/amz-books/book-deals/?_encoding=UTF8&node=224780732051&navNode=224780732051&ref_=hko_on_bk_eb_0_76056322-5697-44a6-90e3-07591611fd0b_000_onw_i4',
+  'https://www.amazon.co.jp/b?&node=224780732051&ref_=books_amz-books_d_mfs_book_deals_top_seller_224780732051',
+  'https://www.amazon.co.jp/s?i=digital-text&srs=224780732051&rh=n%3A224780732051&s=popularity-rank&fs=true&ref=lp_224780732051_sar',
+])('セールのURL欄にセールページのURLを貼るとnode idを抜き出して他の条件と組み合わせる: %s', (saleUrl) => {
+  const kindleRadio = [...container.querySelectorAll('.field label')]
+    .find((l) => l.textContent.includes('Kindle本'))
+    .querySelector('input[type=radio]');
+  act(() => kindleRadio.click());
+  act(() => fireInput(container.querySelector('#input-sale_url'), saleUrl));
+  act(() => fireInput(container.querySelector('#input-author'), '東野圭吾'));
+
+  const params = new URL(outputUrl()).searchParams;
+  expect(params.get('srs')).toBe('224780732051');
+  expect(params.get('rh')).toBe('n:224780732051,n:2275256051,p_27:東野圭吾');
+  expect(container.textContent).toContain('セールのnode id: 224780732051');
+});
+
+test('セールのURL欄にnode idを読み取れない文字列を入れるとsrsは付かず、その旨を表示する', () => {
+  act(() => fireInput(container.querySelector('#input-sale_url'), 'https://www.amazon.co.jp/'));
+  expect(new URL(outputUrl()).searchParams.has('srs')).toBe(false);
+  expect(container.textContent).toContain('読み取れませんでした');
 });
 
 test('並び順をラジオボタンで選ぶとsパラメータが付き、関連度順(既定値)を選ぶとsが消える', () => {
@@ -347,13 +372,13 @@ describe('紙の本 / Kindle本の切り替え', () => {
     expect(container.querySelector('input[name=input-reading_program]')).not.toBeNull();
   });
 
-  test('Kindle選択時はbbnの候補一覧が紙とは別のもの(Kindle本向け)に差し替わる', () => {
-    const bbnInputBefore = container.querySelector('#input-bbn');
-    expect(bbnInputBefore).not.toBeNull();
-    const paperOptions = [...container.querySelectorAll('#input-bbn-list option')].map((o) => o.value);
+  test('Kindle選択時はセールのURL欄の候補一覧が紙とは別のもの(Kindle本向け)に差し替わる', () => {
+    const saleInputBefore = container.querySelector('#input-sale_url');
+    expect(saleInputBefore).not.toBeNull();
+    const paperOptions = [...container.querySelectorAll('#input-sale_url-list option')].map((o) => o.value);
 
     act(() => checkboxFor('Kindle本').click());
-    const kindleOptions = [...container.querySelectorAll('#input-bbn-list option')].map((o) => o.value);
+    const kindleOptions = [...container.querySelectorAll('#input-sale_url-list option')].map((o) => o.value);
 
     expect(kindleOptions).not.toEqual(paperOptions);
     expect(kindleOptions).toContain('Kindle本 セール&キャンペーン (無期限)');
