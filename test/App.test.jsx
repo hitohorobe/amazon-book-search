@@ -63,9 +63,9 @@ test('検索クエリを入力するとkが付与される', () => {
   expect(outputUrl()).toContain('k=%E7%95%B0%E4%B8%96%E7%95%8C');
 });
 
-test('検索クエリのプレースホルダーで完全一致検索(""で囲む)の入力方法を案内している', () => {
+test('検索クエリにはプレースホルダーを出さず、""で囲んだ入力はそのままkになる', () => {
   const kInput = container.querySelector('#input-k');
-  expect(kInput.placeholder).toContain('"..."');
+  expect(kInput.placeholder).toBe('');
 
   act(() => fireInput(kInput, '"異世界"'));
   const k = decodeURIComponent(new URL(outputUrl()).searchParams.get('k'));
@@ -79,24 +79,24 @@ test('マイナス検索に語を入力すると先頭に-が付いてhidden-key
   expect(hk).toBe('-除外語1 -除外語2');
 });
 
-test('まとめリンク作成にASINを複数入力すると|区切りでhidden-keywordsになる', () => {
-  const input = container.querySelector('#input-bundle_asins');
+test('完全一致にASINを複数入力すると|区切りでhidden-keywordsになる', () => {
+  const input = container.querySelector('#input-exact_match');
   act(() => fireInput(input, 'B00A2MD724|B009KWU90U'));
   const hk = decodeURIComponent(new URL(outputUrl()).searchParams.get('hidden-keywords'));
   expect(hk).toBe('B00A2MD724|B009KWU90U');
 });
 
-test('まとめリンク作成のプレースホルダは紙の本ではISBN例、Kindle本ではASIN例になる', () => {
-  const paperInput = container.querySelector('#input-bundle_asins');
-  expect(paperInput.getAttribute('placeholder')).toBe('9784041031004|9784041031011');
+test('完全一致のプレースホルダは語句に加えて、紙の本ではISBN、Kindle本ではASINの区切り方の説明と実例を案内する', () => {
+  const paperInput = container.querySelector('#input-exact_match');
+  expect(paperInput.getAttribute('placeholder')).toBe('語句 または ISBNを|区切り (例: 9784041031004|9784041031011)');
 
   const kindleRadio = [...container.querySelectorAll('.field label')]
     .find((l) => l.textContent.includes('Kindle本'))
     .querySelector('input[type=radio]');
   act(() => kindleRadio.click());
 
-  const kindleInput = container.querySelector('#input-bundle_asins');
-  expect(kindleInput.getAttribute('placeholder')).toBe('B00A2MD724|B009KWU90U');
+  const kindleInput = container.querySelector('#input-exact_match');
+  expect(kindleInput.getAttribute('placeholder')).toBe('語句 または ASINを|区切り (例: B00A2MD724|B009KWU90U)');
 });
 
 test('紙の本/Kindle本はアコーディオンではなく常に一番上に表示され、ラジオボタンで選ぶ', () => {

@@ -4,14 +4,26 @@
 const convPrice = (p) => (p === '' || p == null ? '' : (Number(p) === 0 ? '0' : String(Number(p) * 100)));
 const convDate = (d) => (d || '').replace(/[.\/_-]/g, '');
 
+const PRODUCT_ID = /^(B0[0-9A-Z]{8}|[0-9]{9}[0-9X]|[0-9]{13})$/i;
+
+function buildExactMatch(input) {
+  const text = (input || '').trim();
+  const terms = text.split(/[\s,|]+/).filter(Boolean);
+  if (!terms.length) return '';
+  if (terms.every((t) => PRODUCT_ID.test(t.replace(/-/g, '')))) return terms.join('|');
+  // すでに"や|を使った検索式になっている場合は、入力どおりに渡す
+  return /["|]/.test(text) ? text : `"${text}"`;
+}
+
 // hidden-keywordsは検索ボックスに表示されない補助クエリで、用途の異なる2つの入力を合成する。
-// ・まとめリンク作成: ASINを空白/カンマ/改行/|区切りで複数入力 -> |区切りの1トークンにする
+// ・完全一致: ASIN/ISBNを空白/カンマ/改行/|区切りで複数入力 -> |区切りの1トークンにする。
+//   それ以外は1つの語句とみなし、"..."で囲む
 // ・マイナス検索: 語を空白/カンマ区切りで複数入力 -> 各語の先頭に-を付けて空白区切りで並べる
 function buildHiddenKeywords(form) {
   const parts = [];
 
-  const asins = (form.bundleAsins || '').trim().split(/[\s,|]+/).filter(Boolean);
-  if (asins.length) parts.push(asins.join('|'));
+  const exactMatch = buildExactMatch(form.exactMatch);
+  if (exactMatch) parts.push(exactMatch);
 
   const minusWords = (form.minusKeywords || '')
     .trim()

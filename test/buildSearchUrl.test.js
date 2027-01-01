@@ -30,14 +30,24 @@ test('検索クエリとマイナス検索を両方付与できる', () => {
   assert.equal(params.get('hidden-keywords'), '-除外語');
 });
 
-test('まとめリンク作成はASINを|区切りでhidden-keywordsにする', () => {
-  const url = buildSearchUrl({ bundleAsins: 'B00A2MD724 B009KWU90U' }, config);
+test('完全一致はASINを|区切りでhidden-keywordsにする', () => {
+  const url = buildSearchUrl({ exactMatch: 'B00A2MD724 B009KWU90U' }, config);
   const params = new URL(url).searchParams;
   assert.equal(params.get('hidden-keywords'), 'B00A2MD724|B009KWU90U');
 });
 
-test('まとめリンク作成とマイナス検索を両方入力すると空白区切りで併記される', () => {
-  const url = buildSearchUrl({ bundleAsins: 'B00A2MD724', minusKeywords: '除外語' }, config);
+test('完全一致にASIN/ISBN以外を入力すると、空白を含んでいても1つの語句として""で囲む', () => {
+  const hk = (exactMatch) => new URL(buildSearchUrl({ exactMatch }, config)).searchParams.get('hidden-keywords');
+  assert.equal(hk('こころ'), '"こころ"');
+  assert.equal(hk(' Clean Code '), '"Clean Code"');
+  assert.equal(hk('JavaScript'), '"JavaScript"');
+  assert.equal(hk('"Clean Code"'), '"Clean Code"');
+  assert.equal(hk('978-4-04-893059-8, 9784048930659'), '978-4-04-893059-8|9784048930659');
+  assert.equal(hk('  '), null);
+});
+
+test('完全一致とマイナス検索を両方入力すると空白区切りで併記される', () => {
+  const url = buildSearchUrl({ exactMatch: 'B00A2MD724', minusKeywords: '除外語' }, config);
   const params = new URL(url).searchParams;
   assert.equal(params.get('hidden-keywords'), 'B00A2MD724 -除外語');
 });
