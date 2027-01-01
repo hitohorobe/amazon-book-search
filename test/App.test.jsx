@@ -384,9 +384,10 @@ describe('紙の本 / Kindle本の切り替え', () => {
     expect(kindleOptions).toContain('Kindle本 セール&キャンペーン (無期限)');
   });
 
-  test('読み放題(Kindle Unlimited)はrhの独立したエントリとして追加される', () => {
+  test('読み放題(Kindle+)はrhの独立したエントリとして追加される', () => {
     act(() => checkboxFor('Kindle本').click());
     const checkbox = container.querySelector('input[name=input-reading_program]');
+    expect(checkbox.closest('label').textContent).toBe('Kindle+ (旧Kindle Unlimited)');
     act(() => checkbox.click());
     const rh = decodeURIComponent(new URL(outputUrl()).searchParams.get('rh'));
     expect(rh).toBe('n:2275256051,p_n_feature_nineteen_browse-bin:3169286051');
