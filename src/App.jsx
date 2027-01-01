@@ -74,7 +74,7 @@ const initialForm = {
   format: 'paper',
   k: '',
   minusKeywords: '',
-  bundleAsins: '',
+  exactMatch: '',
   nodeId: null,
   publisher: '',
   author: '',
@@ -165,7 +165,6 @@ export default function App() {
                   id="input-k"
                   value={form.k}
                   onChange={(k) => patch({ k })}
-                  placeholder='完全一致で検索する場合は "..." のように囲む'
                 />
 
                 <ClearableTextField
@@ -176,11 +175,11 @@ export default function App() {
                 />
 
                 <ClearableTextField
-                  legend="まとめリンク作成"
-                  id="input-bundle_asins"
-                  value={form.bundleAsins}
-                  onChange={(bundleAsins) => patch({ bundleAsins })}
-                  placeholder={isPaper ? '9784041031004|9784041031011' : 'B00A2MD724|B009KWU90U'}
+                  legend="完全一致"
+                  id="input-exact_match"
+                  value={form.exactMatch}
+                  onChange={(exactMatch) => patch({ exactMatch })}
+                  placeholder={isPaper ? '語句 または ISBNを|区切り (例: 9784041031004|9784041031011)' : '語句 または ASINを|区切り (例: B00A2MD724|B009KWU90U)'}
                 />
               </div>
 
