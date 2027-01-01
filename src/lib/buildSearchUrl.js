@@ -82,7 +82,7 @@ export function buildSearchUrl(form, config) {
   pushMultiSelect(rhParts, config.rhKeys.pointsEligible, form.checkedPointsEligibleIds);
   pushMultiSelect(rhParts, config.rhKeys.dealType, form.checkedDealTypeIds);
 
-  // 読み放題(Kindle Unlimited / Prime Reading)は項目ごとにrhキー自体が異なるため、
+  // 読み放題(Kindle+(旧Kindle Unlimited) / Prime Reading)は項目ごとにrhキー自体が異なるため、
   // 選択済みの完全な「キー:値」文字列をそのまま個別のrhエントリとして追加する(|区切りにはしない)。
   if (form.checkedReadingProgramIds) {
     form.checkedReadingProgramIds.forEach((part) => rhParts.push(part));
